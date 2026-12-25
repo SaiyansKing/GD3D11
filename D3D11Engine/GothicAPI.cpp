@@ -1393,7 +1393,7 @@ void GothicAPI::OnVobMoved( zCVob* vob ) {
             MoveVobFromBspToDynamic( vi );
         }
 
-        vi->UpdateVobConstantBuffer();
+        vi->UpdateWorldMatrix();
         Engine::GAPI->GetRendererState().RendererInfo.FrameVobUpdates++;
     } else {
         auto sit = SkeletalVobMap.find( vob );
@@ -1870,9 +1870,7 @@ void GothicAPI::OnAddVob( zCVob* vob, zCWorld* world ) {
                 vi->VobSection = &WorldSections[section.x][section.y];
                 vi->VobSection->Vobs.push_back( vi );
 
-                // Create this constantbuffer only for non-inventory vobs because it would be recreated for each vob every frame
-                Engine::GraphicsEngine->CreateConstantBuffer( &vi->VobConstantBuffer, nullptr, sizeof( VS_ExConstantBuffer_PerInstance ) );
-                vi->UpdateVobConstantBuffer();
+                vi->UpdateWorldMatrix();
 
                 if ( !BspLeafVobLists.empty() ) { // Check if this is the initial loading
                     // It's not, chose this as a dynamically added vob
@@ -2190,9 +2188,9 @@ void GothicAPI::DrawSkeletalMeshVob( SkeletalVobInfo* vi, float distance, bool u
     VS_ExConstantBuffer_PerInstanceNode instanceInfo;
     instanceInfo.Color = modelColor;
 
-    // Init the constantbuffer if not already done
-    if ( !vi->VobConstantBuffer )
-        vi->UpdateVobConstantBuffer();
+    // Init the world matrix if not already done
+    if ( !vi->WorldMatrixInitialized )
+        vi->UpdateWorldMatrix();
 
     g->SetupVS_ExMeshDrawCall();
     g->SetupVS_ExConstantBuffer();
@@ -2399,9 +2397,9 @@ void GothicAPI::DrawSkeletalMeshVob_Layered( SkeletalVobInfo* vi, float distance
     VS_ExConstantBuffer_PerInstanceNode instanceInfo;
     instanceInfo.Color = modelColor;
 
-    // Init the constantbuffer if not already done
-    if ( !vi->VobConstantBuffer )
-        vi->UpdateVobConstantBuffer();
+    // Init the world matrix if not already done
+    if ( !vi->WorldMatrixInitialized )
+        vi->UpdateWorldMatrix();
 
     g->SetupVS_ExMeshDrawCall();
     g->SetupVS_ExConstantBuffer();
@@ -2565,7 +2563,7 @@ void GothicAPI::DrawTransparencyVobs() {
         } else if ( TransVobInfo.normalVob ) {
             g->SetActiveVertexShader( "VS_Ex" );
             g->SetupVS_ExMeshDrawCall();
-            TransVobInfo.normalVob->VobConstantBuffer->BindToVertexShader( 1 );
+            g->SetupVS_ExPerInstanceConstantBuffer( TransVobInfo.normalVob->WorldMatrix );
 
             // We need to do Z-prepass first
             g->UnbindActivePS();
@@ -3499,7 +3497,7 @@ void GothicAPI::CollectVisibleVobs( std::vector<VobInfo*>& vobs, std::vector<Vob
             if ( it->VisualInfo && ((dist < vobIndoorDist && it->IsIndoorVob) || (dist < vobOutdoorSmallDist && it->VisualInfo->MeshSize < vobSmallSize) || (dist < vobOutdoorDist)) ) {
 #ifdef BUILD_GOTHIC_1_08k
                 // TODO: This is sometimes nullptr, suggesting that the Vob is invalid. Why does this happen?
-                if ( !it->VobConstantBuffer ) {
+                if ( !it->VobSection ) {
                     removeList.push_back( it );
                     continue;
                 }

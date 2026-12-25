@@ -130,6 +130,9 @@ public:
     void SetupVS_ExConstantBuffer();
     void SetupVS_ExPerInstanceConstantBuffer();
 
+    /** Puts the given world matrix into the per-instance CB of the active vertex shader and binds it */
+    void SetupVS_ExPerInstanceConstantBuffer( const XMFLOAT4X4& world );
+
     /** Puts the current world matrix into a CB and binds it to the given slot */
     void SetupPerInstanceConstantBuffer( int slot = 1 );
 

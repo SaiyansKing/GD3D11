@@ -10,15 +10,10 @@
 const int WORLDMESHINFO_VERSION = 5;
 const int VISUALINFO_VERSION = 5;
 
-/** Updates the vobs constantbuffer */
-void VobInfo::UpdateVobConstantBuffer() {
-    VS_ExConstantBuffer_PerInstance cb;
-    XMStoreFloat4x4( &cb.World, Vob->GetWorldMatrixXM() );
-
-    VobConstantBuffer->UpdateBuffer( &cb );
-
+/** Stores the vobs world matrix, position and ground color */
+void VobInfo::UpdateWorldMatrix() {
+    XMStoreFloat4x4( &WorldMatrix, Vob->GetWorldMatrixXM() );
     XMStoreFloat3( &LastRenderPosition, Vob->GetPositionWorldXM() );
-    WorldMatrix = cb.World;
 
     // Colorize the vob according to the underlaying polygon
     if ( IsIndoorVob ) {
@@ -28,21 +23,12 @@ void VobInfo::UpdateVobConstantBuffer() {
         // Get the color of the first found feature of the ground poly
         GroundColor = Vob->GetGroundPoly() ? Vob->GetGroundPoly()->getFeatures()[0]->lightStatic : 0xFFFFFFFF;
     }
-
-    //&WorldMatrix = XMMatrixTranspose(XMLoadFloat4x4(&cb.World));
 }
 
-/** Updates the vobs constantbuffer */
-void SkeletalVobInfo::UpdateVobConstantBuffer() {
-    VS_ExConstantBuffer_PerInstance cb;
-    XMStoreFloat4x4( &cb.World, Vob->GetWorldMatrixXM() );
-
-    WorldMatrix = cb.World;
-
-    if ( !VobConstantBuffer )
-        Engine::GraphicsEngine->CreateConstantBuffer( &VobConstantBuffer, &cb, sizeof( cb ) );
-    else
-        VobConstantBuffer->UpdateBuffer( &cb );
+/** Stores the vobs world matrix */
+void SkeletalVobInfo::UpdateWorldMatrix() {
+    XMStoreFloat4x4( &WorldMatrix, Vob->GetWorldMatrixXM() );
+    WorldMatrixInitialized = true;
 }
 
 SectionInstanceCache::~SectionInstanceCache() {

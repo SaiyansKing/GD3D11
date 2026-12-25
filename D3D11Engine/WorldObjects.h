@@ -260,7 +260,6 @@ struct WorldMeshSectionInfo;
 struct VobInfo : public BaseVobInfo {
     VobInfo() {
         //Vob = nullptr;
-        VobConstantBuffer = nullptr;
         IsIndoorVob = false;
         VisibleInRenderPass = false;
         VobSection = nullptr;
@@ -268,14 +267,10 @@ struct VobInfo : public BaseVobInfo {
 
     virtual ~VobInfo() {
         //delete VisualInfo;
-        delete VobConstantBuffer;
     }
 
-    /** Updates the vobs constantbuffer */
-    void UpdateVobConstantBuffer();
-
-    /** Constantbuffer which holds this vobs world matrix */
-    D3D11ConstantBuffer* VobConstantBuffer;
+    /** Stores the vobs world matrix, position and ground color */
+    void UpdateWorldMatrix();
 
     /** Position the vob was at while being rendered last time */
     XMFLOAT3 LastRenderPosition;
@@ -346,7 +341,7 @@ struct SkeletalVobInfo : public BaseVobInfo {
         VisualInfo = nullptr;
         IndoorVob = false;
         VisibleInRenderPass = false;
-        VobConstantBuffer = nullptr;
+        WorldMatrixInitialized = false;
     }
 
     virtual ~SkeletalVobInfo() {
@@ -357,15 +352,13 @@ struct SkeletalVobInfo : public BaseVobInfo {
                 delete mvi;
             }
         }
-
-        delete VobConstantBuffer;
     }
 
-    /** Updates the vobs constantbuffer */
-    void UpdateVobConstantBuffer();
+    /** Stores the vobs world matrix */
+    void UpdateWorldMatrix();
 
-    /** Constantbuffer which holds this vobs world matrix */
-    D3D11ConstantBuffer* VobConstantBuffer;
+    /** Whether WorldMatrix holds the vobs world matrix */
+    bool WorldMatrixInitialized;
 
     /** Map of visuals attached to nodes */
     std::map<int, std::vector<MeshVisualInfo*>> NodeAttachments;
