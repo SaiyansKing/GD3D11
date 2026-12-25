@@ -2724,8 +2724,11 @@ void D3D11GraphicsEngine::SetupVS_ExConstantBuffer() {
 }
 
 void D3D11GraphicsEngine::SetupVS_ExPerInstanceConstantBuffer() {
-    auto world = Engine::GAPI->GetRendererState().TransformState.TransformWorld;
+    SetupVS_ExPerInstanceConstantBuffer( Engine::GAPI->GetRendererState().TransformState.TransformWorld );
+}
 
+/** Puts the given world matrix into the per-instance CB of the active vertex shader and binds it */
+void D3D11GraphicsEngine::SetupVS_ExPerInstanceConstantBuffer( const XMFLOAT4X4& world ) {
     VS_ExConstantBuffer_PerInstance cb = {};
     cb.World = world;
 
@@ -3658,8 +3661,8 @@ void XM_CALLCONV D3D11GraphicsEngine::DrawWorldAround(
         // At this point either renderedVobs or rndVob is filled with something
         std::list<VobInfo*>& rl = renderedVobs != nullptr ? *renderedVobs : rndVob;
         for ( auto const& vobInfo : rl ) {
-            // Bind per-instance buffer
-            vobInfo->VobConstantBuffer->BindToVertexShader( 1 );
+            // Fill and bind the per-instance buffer
+            SetupVS_ExPerInstanceConstantBuffer( vobInfo->WorldMatrix );
 
             // Draw the vob
             for ( auto const& materialMesh : vobInfo->VisualInfo->Meshes ) {
@@ -3972,8 +3975,8 @@ void XM_CALLCONV D3D11GraphicsEngine::DrawWorldAround_Layered(
         // At this point either renderedVobs or rndVob is filled with something
         std::list<VobInfo*>& rl = renderedVobs != nullptr ? *renderedVobs : rndVob;
         for ( auto const& vobInfo : rl ) {
-            // Bind per-instance buffer
-            vobInfo->VobConstantBuffer->BindToVertexShader( 1 );
+            // Fill and bind the per-instance buffer
+            SetupVS_ExPerInstanceConstantBuffer( vobInfo->WorldMatrix );
 
             // Draw the vob
             for ( auto const& materialMesh : vobInfo->VisualInfo->Meshes ) {
